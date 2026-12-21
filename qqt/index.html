@@ -1,0 +1,113 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QQT 网页版原型 · 今晚，你想成为谁？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d0d10;color:#f2ead9;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+h1{color:#e8c87a;letter-spacing:10px;text-align:center;margin:10px 0 0}
+.sub{text-align:center;color:#b9b2a4;margin-bottom:12px}
+canvas{width:100%;border-radius:16px;background:radial-gradient(ellipse at 50% 30%,#2a2418,#0d0d10 70%);display:block}
+.panel{background:#17171c;border:1px solid #2c2a24;border-radius:14px;padding:14px 16px;margin:12px 0}
+label{display:flex;justify-content:space-between;font-size:14px;margin-top:10px}
+input[type=range]{width:100%;accent-color:#e8c87a}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{background:#22222a;color:#f2ead9;border:1px solid #e8c87a66;border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
+button.on{background:#e8c87a;color:#111;font-weight:700}
+.big{width:100%;padding:14px;font-size:17px;background:#e8c87a;color:#111;font-weight:800;border:none}
+#msg{text-align:center;color:#e8c87a;min-height:26px;font-size:16px;margin:8px 0}
+.note{color:#9a9486;font-size:12px;text-align:center}
+</style></head><body><div class="wrap">
+<h1>QQT</h1><div class="sub">今晚，你想成为谁？· 网页版原型 V0.1</div>
+<canvas id="cv" width="720" height="760"></canvas>
+<div id="msg">创建你的角色，然后登上 T 台</div>
+<div class="panel" id="createPanel">
+<label>身高 <span id="vH">168 cm</span></label><input type="range" id="h" min="150" max="190" value="168">
+<label>胸围 <span id="vB">86 cm</span></label><input type="range" id="b" min="70" max="110" value="86">
+<label>腰围 <span id="vW">64 cm</span></label><input type="range" id="w" min="50" max="95" value="64">
+<label>臀围 <span id="vP">90 cm</span></label><input type="range" id="p" min="75" max="115" value="90">
+<label>真实 ↔ 虚拟 <span id="vR">40</span></label><input type="range" id="r" min="0" max="100" value="40">
+<div class="row" id="outfits"></div>
+<div class="row" id="skins"></div>
+<div class="row" id="hairs"></div>
+</div>
+<button class="big" id="go">登上 T 台 ▶</button>
+<div class="panel" id="playPanel" style="display:none">
+<div style="text-align:center">走秀中：光圈到达角色脚下时，点「摆姿势」！</div>
+<div class="row" style="justify-content:center"><button id="pose" style="font-size:18px;padding:12px 28px">摆姿势 ✦</button></div>
+<div id="score" style="text-align:center;font-size:18px;color:#e8c87a"></div>
+</div>
+<p class="note">QQT 原型：角色参数实时驱动体型 · 体重三围永不展示评分 · 正式版为 Unity 3D</p>
+</div>
+<script>
+const cv=document.getElementById('cv'),x=cv.getContext('2d');
+const S={h:168,b:86,w:64,p:90,r:40,outfit:0,skin:0,hair:0,walking:0,poseT:0,markers:[],hits:[],t0:0};
+const outfits=[['黑金礼服','#1a1a22','#e8c87a'],['香槟长裙','#c9a86a','#fff2d9'],['汉服','#e8ddc8','#b08d4f'],['吸血鬼','#3a0d16','#c0273f'],['霓虹街头','#20264a','#39d0ff'],['婚纱','#f4f1ea','#d9c9a8']];
+const skins=['#f6d7c3','#eec39f','#d9a06b','#a96b3f'];
+const hairs=['#17120e','#4a2c17','#8a5a2b','#c0c0c8'];
+function mkRow(id,items,key,fmt){const el=document.getElementById(id);items.forEach((it,i)=>{const btn=document.createElement('button');btn.textContent=fmt(it);if(i===0)btn.className='on';btn.onclick=()=>{S[key]=i;[...el.children].forEach(c=>c.className='');btn.className='on';draw()};el.appendChild(btn)})}
+mkRow('outfits',outfits,'outfit',o=>o[0]);mkRow('skins',skins,'skin',(_,i)=>'肤色'+(i+1));mkRow('hairs',hairs,'hair',(_,i)=>'发色'+(i+1));
+[['h','vH',' cm'],['b','vB',' cm'],['w','vW',' cm'],['p','vP',' cm'],['r','vR','']].forEach(([id,v,u])=>{
+ document.getElementById(id).oninput=e=>{S[id]=+e.target.value;document.getElementById(v).textContent=e.target.value+u;draw()}});
+function draw(){
+ const W=720,H=760;x.clearRect(0,0,W,H);
+ // runway
+ x.fillStyle='#14141a';x.beginPath();x.moveTo(300,H);x.lineTo(420,H);x.lineTo(390,300);x.lineTo(330,300);x.closePath();x.fill();
+ x.strokeStyle='#e8c87a';x.lineWidth=3;x.beginPath();x.moveTo(300,H);x.lineTo(330,300);x.moveTo(420,H);x.lineTo(390,300);x.stroke();
+ for(let i=0;i<6;i++){const y=320+i*75,s=(y-300)/460;x.fillStyle='#ffe9b0';x.beginPath();x.arc(330-30*s+ (300-330)*0,y,3+4*s,0,7);x.arc(390+30*s,y,3+4*s,0,7);x.fill()}
+ // spotlights
+ x.fillStyle='rgba(255,220,150,.10)';x.beginPath();x.moveTo(120,0);x.lineTo(360,620);x.lineTo(430,620);x.closePath();x.fill();
+ x.beginPath();x.moveTo(600,0);x.lineTo(360,620);x.lineTo(290,620);x.closePath();x.fill();
+ const scale=(S.h-150)/40, virt=S.r/100;
+ const cx=360, ground=640, bodyH=330+scale*70+virt*30;
+ const headR=34-virt*5, neckY=ground-bodyH, hipY=ground-bodyH*0.48, waistY=ground-bodyH*0.62, chestY=ground-bodyH*0.76;
+ const bw=(S.b-70)*0.9+26+virt*8, ww=(S.w-50)*0.8+16-virt*4, pw=(S.p-75)*0.9+28+virt*8;
+ const [_,col,acc]=outfits[S.outfit], skin=skins[S.skin], hair=hairs[S.hair];
+ const sway=S.walking?Math.sin(performance.now()/180)*7:0, pose=S.poseT>performance.now()?1:0;
+ // legs
+ x.strokeStyle=skin;x.lineWidth=15;x.lineCap='round';
+ const step=S.walking?Math.sin(performance.now()/180)*22:10;
+ x.beginPath();x.moveTo(cx-12,hipY);x.lineTo(cx-14+step,ground);x.moveTo(cx+12,hipY);x.lineTo(cx+14-step,ground);x.stroke();
+ // dress body
+ x.fillStyle=col;x.beginPath();
+ x.moveTo(cx-bw/2+sway,chestY);x.quadraticCurveTo(cx-ww/2+sway,waistY,cx-pw/2,hipY);
+ x.lineTo(cx-pw*0.85,ground-6);x.lineTo(cx+pw*0.85,ground-6);x.lineTo(cx+pw/2,hipY);
+ x.quadraticCurveTo(cx+ww/2+sway,waistY,cx+bw/2+sway,chestY);x.closePath();x.fill();
+ x.strokeStyle=acc;x.lineWidth=3;x.beginPath();x.moveTo(cx-ww/2+sway,waistY);x.lineTo(cx+ww/2+sway,waistY);x.stroke();
+ // arms
+ x.strokeStyle=skin;x.lineWidth=12;
+ x.beginPath();x.moveTo(cx-bw/2+sway,chestY+8);
+ if(pose)x.lineTo(cx-bw/2-46,chestY-52);else x.lineTo(cx-bw/2-24,waistY+44);
+ x.moveTo(cx+bw/2+sway,chestY+8);
+ if(pose)x.lineTo(cx+ww/2+8,waistY-4);else x.lineTo(cx+bw/2+24,waistY+44);x.stroke();
+ // hair + head
+ x.fillStyle=hair;x.beginPath();x.ellipse(cx+sway,neckY+6,headR+9,headR+34,0,0,7);x.fill();
+ x.fillStyle=skin;x.beginPath();x.arc(cx+sway,neckY,headR,0,7);x.fill();
+ x.fillStyle='#333';x.beginPath();x.arc(cx+sway-11,neckY-2,3.4,0,7);x.arc(cx+sway+11,neckY-2,3.4,0,7);x.fill();
+ x.strokeStyle='#b0526b';x.lineWidth=3;x.beginPath();x.arc(cx+sway,neckY+12,8,0.15*Math.PI,0.85*Math.PI);x.stroke();
+ // markers
+ if(S.walking){const now=performance.now();S.markers.forEach((m,i)=>{const dt=(m-now)/1000;if(dt>-0.4&&dt<2.4){const y=ground-dt*150;x.strokeStyle=S.hits[i]?'#7dff9a':'#e8c87a';x.lineWidth=4;x.beginPath();x.ellipse(cx,y,54,15,0,0,7);x.stroke()}})}
+}
+draw();
+document.getElementById('go').onclick=()=>{
+ S.walking=1;S.hits=[];const now=performance.now();S.markers=[now+2200,now+4400,now+6600];
+ document.getElementById('createPanel').style.display='none';document.getElementById('go').style.display='none';
+ document.getElementById('playPanel').style.display='block';document.getElementById('score').textContent='';
+ document.getElementById('msg').textContent='走秀开始！';
+ (function loop(){draw();if(S.walking&&performance.now()<S.markers[2]+900)requestAnimationFrame(loop);else finish()})();
+};
+document.getElementById('pose').onclick=()=>{
+ const now=performance.now();S.poseT=now+650;
+ let best=-1,bd=1e9;S.markers.forEach((m,i)=>{const d=Math.abs(m-now);if(d<bd&&!S.hits[i]){bd=d;best=i}});
+ if(best>=0){S.hits[best]=bd<200?'Perfect':bd<450?'Good':'Miss';
+  document.getElementById('msg').textContent=S.hits[best]==='Perfect'?'✦ Perfect！':S.hits[best]==='Good'?'Good！':'差一点…';}
+};
+function finish(){
+ S.walking=0;draw();
+ const pts=S.hits.reduce((a,h)=>a+(h==='Perfect'?34:h==='Good'?22:6),0);
+ const grade=pts>=90?'Fashion Icon':pts>=65?'Style Icon':pts>=40?'Rising Star':'New Face';
+ document.getElementById('score').textContent='走秀评分 '+pts+' / 100 · '+grade;
+ document.getElementById('msg').textContent='今晚，你就是全场焦点';
+ const b=document.createElement('button');b.className='big';b.textContent='再来一次 / 重新创建';
+ b.onclick=()=>location.reload();document.getElementById('playPanel').appendChild(b);
+}
+</script></body></html>
