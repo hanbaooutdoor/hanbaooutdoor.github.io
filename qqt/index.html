@@ -2,112 +2,157 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QQT 网页版原型 · 今晚，你想成为谁？</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0d0d10;color:#f2ead9;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
-.wrap{max-width:760px;margin:0 auto;padding:16px}
-h1{color:#e8c87a;letter-spacing:10px;text-align:center;margin:10px 0 0}
-.sub{text-align:center;color:#b9b2a4;margin-bottom:12px}
-canvas{width:100%;border-radius:16px;background:radial-gradient(ellipse at 50% 30%,#2a2418,#0d0d10 70%);display:block}
-.panel{background:#17171c;border:1px solid #2c2a24;border-radius:14px;padding:14px 16px;margin:12px 0}
+*{box-sizing:border-box}body{margin:0;background:#07070c;color:#f2ead9;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:820px;margin:0 auto;padding:14px}
+h1{color:#e8c87a;letter-spacing:12px;text-align:center;margin:8px 0 0;font-size:34px}
+.sub{text-align:center;color:#b9b2a4;margin-bottom:10px}
+#stage{position:relative;border-radius:16px;overflow:hidden;border:1px solid #e8c87a44}
+canvas{display:block;width:100%}
+#msg{position:absolute;top:12px;left:0;right:0;text-align:center;color:#ffe9b0;font-size:19px;text-shadow:0 2px 12px #000;pointer-events:none}
+.panel{background:#12121a;border:1px solid #2c2a24;border-radius:14px;padding:14px 16px;margin:12px 0}
 label{display:flex;justify-content:space-between;font-size:14px;margin-top:10px}
 input[type=range]{width:100%;accent-color:#e8c87a}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-button{background:#22222a;color:#f2ead9;border:1px solid #e8c87a66;border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
+button{background:#1e1e28;color:#f2ead9;border:1px solid #e8c87a66;border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
 button.on{background:#e8c87a;color:#111;font-weight:700}
-.big{width:100%;padding:14px;font-size:17px;background:#e8c87a;color:#111;font-weight:800;border:none}
-#msg{text-align:center;color:#e8c87a;min-height:26px;font-size:16px;margin:8px 0}
+.big{width:100%;padding:15px;font-size:18px;background:linear-gradient(90deg,#b08d4f,#e8c87a,#b08d4f);color:#111;font-weight:800;border:none;border-radius:14px}
 .note{color:#9a9486;font-size:12px;text-align:center}
+#score{text-align:center;font-size:19px;color:#e8c87a;margin-top:8px}
 </style></head><body><div class="wrap">
-<h1>QQT</h1><div class="sub">今晚，你想成为谁？· 网页版原型 V0.1</div>
-<canvas id="cv" width="720" height="760"></canvas>
-<div id="msg">创建你的角色，然后登上 T 台</div>
+<h1>QQT</h1><div class="sub">今晚，你想成为谁？· 3D 网页版原型 V0.2</div>
+<div id="stage"><div id="msg">创建你的角色，然后登上 T 台</div></div>
 <div class="panel" id="createPanel">
 <label>身高 <span id="vH">168 cm</span></label><input type="range" id="h" min="150" max="190" value="168">
 <label>胸围 <span id="vB">86 cm</span></label><input type="range" id="b" min="70" max="110" value="86">
 <label>腰围 <span id="vW">64 cm</span></label><input type="range" id="w" min="50" max="95" value="64">
 <label>臀围 <span id="vP">90 cm</span></label><input type="range" id="p" min="75" max="115" value="90">
 <label>真实 ↔ 虚拟 <span id="vR">40</span></label><input type="range" id="r" min="0" max="100" value="40">
-<div class="row" id="outfits"></div>
-<div class="row" id="skins"></div>
-<div class="row" id="hairs"></div>
+<div class="row" id="outfits"></div><div class="row" id="skins"></div><div class="row" id="hairs"></div>
 </div>
 <button class="big" id="go">登上 T 台 ▶</button>
 <div class="panel" id="playPanel" style="display:none">
-<div style="text-align:center">走秀中：光圈到达角色脚下时，点「摆姿势」！</div>
-<div class="row" style="justify-content:center"><button id="pose" style="font-size:18px;padding:12px 28px">摆姿势 ✦</button></div>
-<div id="score" style="text-align:center;font-size:18px;color:#e8c87a"></div>
+<div style="text-align:center">光圈到达角色脚下时，点「摆姿势」！</div>
+<div class="row" style="justify-content:center"><button id="pose" style="font-size:18px;padding:12px 30px">摆姿势 ✦</button></div>
+<div id="score"></div></div>
+<p class="note">3D 实时渲染原型 · 拖动画面旋转视角 · 正式版 Unity 3D 画质再上台阶</p>
 </div>
-<p class="note">QQT 原型：角色参数实时驱动体型 · 体重三围永不展示评分 · 正式版为 Unity 3D</p>
-</div>
-<script>
-const cv=document.getElementById('cv'),x=cv.getContext('2d');
-const S={h:168,b:86,w:64,p:90,r:40,outfit:0,skin:0,hair:0,walking:0,poseT:0,markers:[],hits:[],t0:0};
-const outfits=[['黑金礼服','#1a1a22','#e8c87a'],['香槟长裙','#c9a86a','#fff2d9'],['汉服','#e8ddc8','#b08d4f'],['吸血鬼','#3a0d16','#c0273f'],['霓虹街头','#20264a','#39d0ff'],['婚纱','#f4f1ea','#d9c9a8']];
-const skins=['#f6d7c3','#eec39f','#d9a06b','#a96b3f'];
-const hairs=['#17120e','#4a2c17','#8a5a2b','#c0c0c8'];
-function mkRow(id,items,key,fmt){const el=document.getElementById(id);items.forEach((it,i)=>{const btn=document.createElement('button');btn.textContent=fmt(it);if(i===0)btn.className='on';btn.onclick=()=>{S[key]=i;[...el.children].forEach(c=>c.className='');btn.className='on';draw()};el.appendChild(btn)})}
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(stage.clientWidth,Math.min(620,stage.clientWidth*0.92));
+renderer.shadowMap.enabled=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x07070c);scene.fog=new THREE.Fog(0x07070c,14,34);
+const camera=new THREE.PerspectiveCamera(42,stage.clientWidth/renderer.domElement.clientHeight,0.1,100);
+let camA=0;camera.position.set(0,2.1,7.2);
+stage.addEventListener('pointermove',e=>{if(e.buttons)camA+=(e.movementX||0)*0.005});
+// lights
+scene.add(new THREE.AmbientLight(0xffe6c0,0.55));
+const key=new THREE.SpotLight(0xffe2ae,180,30,0.5,0.45);key.position.set(3.5,7,4);key.castShadow=true;scene.add(key);
+const rim=new THREE.SpotLight(0x7fd4ff,90,30,0.6,0.6);rim.position.set(-4,5,-3);scene.add(rim);
+const pink=new THREE.PointLight(0xff4fa3,26,18);pink.position.set(-4.5,2.5,2);scene.add(pink);
+const gold=new THREE.PointLight(0xe8c87a,30,18);gold.position.set(4.5,2.5,2);scene.add(gold);
+// runway
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,40),new THREE.MeshStandardMaterial({color:0x0b0b12,roughness:0.25,metalness:0.75}));
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const runway=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.08,20),new THREE.MeshStandardMaterial({color:0x171722,roughness:0.15,metalness:0.9}));
+runway.position.y=0.04;runway.receiveShadow=true;scene.add(runway);
+[-1.12,1.12].forEach(x=>{const strip=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.03,20),
+ new THREE.MeshBasicMaterial({color:0xffd98a}));strip.position.set(x,0.1,0);scene.add(strip)});
+// arches + beams + audience lights
+for(let i=0;i<5;i++){const z=-8+i*3.4;
+ const arch=new THREE.Mesh(new THREE.TorusGeometry(3.1,0.035,10,60,Math.PI),
+  new THREE.MeshBasicMaterial({color:i%2?0x7fd4ff:0xe8c87a}));
+ arch.position.set(0,0.1,z);scene.add(arch);
+ [-2.6,2.6].forEach(x=>{const beam=new THREE.Mesh(new THREE.ConeGeometry(0.85,6.5,24,1,true),
+  new THREE.MeshBasicMaterial({color:0xffe2ae,transparent:true,opacity:0.07,side:THREE.DoubleSide,depthWrite:false}));
+  beam.position.set(x*0.55,3.4,z);beam.rotation.z=x>0?0.5:-0.5;scene.add(beam)})}
+const dots=new THREE.BufferGeometry(),pos=[];
+for(let i=0;i<900;i++){const side=Math.random()<0.5?-1:1;pos.push(side*(2.4+Math.random()*4),0.4+Math.random()*2.6,-10+Math.random()*18)}
+dots.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+scene.add(new THREE.Points(dots,new THREE.PointsMaterial({color:0xffd98a,size:0.045,transparent:true,opacity:0.85})));
+// character
+const S={h:168,b:86,w:64,p:90,r:40,outfit:0,skin:0,hair:0,walking:0,poseT:0,markers:[],hits:[]};
+const outfits=[['黑金礼服',0x191924,0xe8c87a],['香槟长裙',0xc9a86a,0xfff2d9],['汉服',0xe8ddc8,0xb08d4f],['吸血鬼',0x3a0d16,0xc0273f],['霓虹街头',0x20264a,0x39d0ff],['婚纱',0xf4f1ea,0xd9c9a8]];
+const skins=[0xf6d7c3,0xeec39f,0xd9a06b,0xa96b3f],hairs=[0x17120e,0x4a2c17,0x8a5a2b,0xc0c0c8];
+const char=new THREE.Group();scene.add(char);
+const skinMat=new THREE.MeshStandardMaterial({color:skins[0],roughness:0.55});
+const dressMat=new THREE.MeshStandardMaterial({color:outfits[0][1],roughness:0.32,metalness:0.55});
+const accMat=new THREE.MeshStandardMaterial({color:outfits[0][2],roughness:0.2,metalness:0.9,emissive:outfits[0][2],emissiveIntensity:0.25});
+const hairMat=new THREE.MeshStandardMaterial({color:hairs[0],roughness:0.6});
+function part(geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;char.add(m);return m}
+const head=part(new THREE.SphereGeometry(0.21,32,24),skinMat,0,0,0);
+const hair=part(new THREE.SphereGeometry(0.235,32,24),hairMat,0,0.03,-0.045);hair.scale.set(1,1.25,1);
+const hairFall=part(new THREE.CapsuleGeometry(0.17,0.55,6,16),hairMat,0,-0.42,-0.13);
+const torso=part(new THREE.CylinderGeometry(0.2,0.16,0.62,28),dressMat,0,0,0);
+const skirt=part(new THREE.CylinderGeometry(0.19,0.52,1.05,36,1,true),dressMat,0,0,0);
+skirt.material=dressMat.clone();skirt.material.side=THREE.DoubleSide;
+const belt=part(new THREE.TorusGeometry(0.185,0.028,12,40),accMat,0,0,0);belt.rotation.x=Math.PI/2;
+const armL=part(new THREE.CapsuleGeometry(0.055,0.52,6,14),skinMat,-0.3,0,0);
+const armR=part(new THREE.CapsuleGeometry(0.055,0.52,6,14),skinMat,0.3,0,0);
+const legL=part(new THREE.CapsuleGeometry(0.07,0.72,6,14),skinMat,-0.13,0.45,0);
+const legR=part(new THREE.CapsuleGeometry(0.07,0.72,6,14),skinMat,0.13,0.45,0);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(0.55,0.025,10,48),new THREE.MeshBasicMaterial({color:0xe8c87a}));
+ring.rotation.x=Math.PI/2;ring.position.y=0.12;ring.visible=false;scene.add(ring);
+function layout(){
+ const hs=0.86+(S.h-150)/40*0.3, virt=S.r/100;
+ const bw=0.72+(S.b-70)/40*0.62+virt*0.14, ww=0.66+(S.w-50)/45*0.6-virt*0.1, pw=0.72+(S.p-75)/40*0.66+virt*0.14;
+ char.scale.set(1,hs,1);
+ head.position.y=2.62;hair.position.y=2.66;hairFall.position.y=2.2;
+ torso.position.y=2.02;torso.scale.set(bw,1,0.78);
+ belt.position.y=1.72;belt.scale.set(ww,0.8,1);
+ skirt.position.y=1.16;skirt.scale.set(pw,1,0.86);
+ armL.position.set(-0.24*bw-0.08,2.02,0);armR.position.set(0.24*bw+0.08,2.02,0);
+ armL.rotation.z=0.24;armR.rotation.z=-0.24;
+ dressMat.color.setHex(outfits[S.outfit][1]);skirt.material.color.setHex(outfits[S.outfit][1]);
+ accMat.color.setHex(outfits[S.outfit][2]);accMat.emissive.setHex(outfits[S.outfit][2]);
+ skinMat.color.setHex(skins[S.skin]);hairMat.color.setHex(hairs[S.hair]);
+}
+function mkRow(id,items,key,fmt){const el=document.getElementById(id);items.forEach((it,i)=>{const b=document.createElement('button');
+ b.textContent=fmt(it,i);if(!i)b.className='on';b.onclick=()=>{S[key]=i;[...el.children].forEach(c=>c.className='');b.className='on';layout()};el.appendChild(b)})}
 mkRow('outfits',outfits,'outfit',o=>o[0]);mkRow('skins',skins,'skin',(_,i)=>'肤色'+(i+1));mkRow('hairs',hairs,'hair',(_,i)=>'发色'+(i+1));
 [['h','vH',' cm'],['b','vB',' cm'],['w','vW',' cm'],['p','vP',' cm'],['r','vR','']].forEach(([id,v,u])=>{
- document.getElementById(id).oninput=e=>{S[id]=+e.target.value;document.getElementById(v).textContent=e.target.value+u;draw()}});
-function draw(){
- const W=720,H=760;x.clearRect(0,0,W,H);
- // runway
- x.fillStyle='#14141a';x.beginPath();x.moveTo(300,H);x.lineTo(420,H);x.lineTo(390,300);x.lineTo(330,300);x.closePath();x.fill();
- x.strokeStyle='#e8c87a';x.lineWidth=3;x.beginPath();x.moveTo(300,H);x.lineTo(330,300);x.moveTo(420,H);x.lineTo(390,300);x.stroke();
- for(let i=0;i<6;i++){const y=320+i*75,s=(y-300)/460;x.fillStyle='#ffe9b0';x.beginPath();x.arc(330-30*s+ (300-330)*0,y,3+4*s,0,7);x.arc(390+30*s,y,3+4*s,0,7);x.fill()}
- // spotlights
- x.fillStyle='rgba(255,220,150,.10)';x.beginPath();x.moveTo(120,0);x.lineTo(360,620);x.lineTo(430,620);x.closePath();x.fill();
- x.beginPath();x.moveTo(600,0);x.lineTo(360,620);x.lineTo(290,620);x.closePath();x.fill();
- const scale=(S.h-150)/40, virt=S.r/100;
- const cx=360, ground=640, bodyH=330+scale*70+virt*30;
- const headR=34-virt*5, neckY=ground-bodyH, hipY=ground-bodyH*0.48, waistY=ground-bodyH*0.62, chestY=ground-bodyH*0.76;
- const bw=(S.b-70)*0.9+26+virt*8, ww=(S.w-50)*0.8+16-virt*4, pw=(S.p-75)*0.9+28+virt*8;
- const [_,col,acc]=outfits[S.outfit], skin=skins[S.skin], hair=hairs[S.hair];
- const sway=S.walking?Math.sin(performance.now()/180)*7:0, pose=S.poseT>performance.now()?1:0;
- // legs
- x.strokeStyle=skin;x.lineWidth=15;x.lineCap='round';
- const step=S.walking?Math.sin(performance.now()/180)*22:10;
- x.beginPath();x.moveTo(cx-12,hipY);x.lineTo(cx-14+step,ground);x.moveTo(cx+12,hipY);x.lineTo(cx+14-step,ground);x.stroke();
- // dress body
- x.fillStyle=col;x.beginPath();
- x.moveTo(cx-bw/2+sway,chestY);x.quadraticCurveTo(cx-ww/2+sway,waistY,cx-pw/2,hipY);
- x.lineTo(cx-pw*0.85,ground-6);x.lineTo(cx+pw*0.85,ground-6);x.lineTo(cx+pw/2,hipY);
- x.quadraticCurveTo(cx+ww/2+sway,waistY,cx+bw/2+sway,chestY);x.closePath();x.fill();
- x.strokeStyle=acc;x.lineWidth=3;x.beginPath();x.moveTo(cx-ww/2+sway,waistY);x.lineTo(cx+ww/2+sway,waistY);x.stroke();
- // arms
- x.strokeStyle=skin;x.lineWidth=12;
- x.beginPath();x.moveTo(cx-bw/2+sway,chestY+8);
- if(pose)x.lineTo(cx-bw/2-46,chestY-52);else x.lineTo(cx-bw/2-24,waistY+44);
- x.moveTo(cx+bw/2+sway,chestY+8);
- if(pose)x.lineTo(cx+ww/2+8,waistY-4);else x.lineTo(cx+bw/2+24,waistY+44);x.stroke();
- // hair + head
- x.fillStyle=hair;x.beginPath();x.ellipse(cx+sway,neckY+6,headR+9,headR+34,0,0,7);x.fill();
- x.fillStyle=skin;x.beginPath();x.arc(cx+sway,neckY,headR,0,7);x.fill();
- x.fillStyle='#333';x.beginPath();x.arc(cx+sway-11,neckY-2,3.4,0,7);x.arc(cx+sway+11,neckY-2,3.4,0,7);x.fill();
- x.strokeStyle='#b0526b';x.lineWidth=3;x.beginPath();x.arc(cx+sway,neckY+12,8,0.15*Math.PI,0.85*Math.PI);x.stroke();
- // markers
- if(S.walking){const now=performance.now();S.markers.forEach((m,i)=>{const dt=(m-now)/1000;if(dt>-0.4&&dt<2.4){const y=ground-dt*150;x.strokeStyle=S.hits[i]?'#7dff9a':'#e8c87a';x.lineWidth=4;x.beginPath();x.ellipse(cx,y,54,15,0,0,7);x.stroke()}})}
-}
-draw();
+ document.getElementById(id).oninput=e=>{S[id]=+e.target.value;document.getElementById(v).textContent=e.target.value+u;layout()}});
+layout();
+const msg=document.getElementById('msg');
 document.getElementById('go').onclick=()=>{
- S.walking=1;S.hits=[];const now=performance.now();S.markers=[now+2200,now+4400,now+6600];
+ S.walking=1;S.hits=[];const now=performance.now();S.markers=[now+2400,now+4800,now+7200];
  document.getElementById('createPanel').style.display='none';document.getElementById('go').style.display='none';
- document.getElementById('playPanel').style.display='block';document.getElementById('score').textContent='';
- document.getElementById('msg').textContent='走秀开始！';
- (function loop(){draw();if(S.walking&&performance.now()<S.markers[2]+900)requestAnimationFrame(loop);else finish()})();
+ document.getElementById('playPanel').style.display='block';msg.textContent='走秀开始！';ring.visible=true;
 };
 document.getElementById('pose').onclick=()=>{
- const now=performance.now();S.poseT=now+650;
- let best=-1,bd=1e9;S.markers.forEach((m,i)=>{const d=Math.abs(m-now);if(d<bd&&!S.hits[i]){bd=d;best=i}});
- if(best>=0){S.hits[best]=bd<200?'Perfect':bd<450?'Good':'Miss';
-  document.getElementById('msg').textContent=S.hits[best]==='Perfect'?'✦ Perfect！':S.hits[best]==='Good'?'Good！':'差一点…';}
+ const now=performance.now();S.poseT=now+700;let best=-1,bd=1e9;
+ S.markers.forEach((m,i)=>{const d=Math.abs(m-now);if(d<bd&&!S.hits[i]){bd=d;best=i}});
+ if(best>=0){S.hits[best]=bd<220?'Perfect':bd<500?'Good':'Miss';
+  msg.textContent=S.hits[best]==='Perfect'?'✦ Perfect！':S.hits[best]==='Good'?'Good！':'差一点…';
+  ring.material.color.setHex(S.hits[best]==='Miss'?0xff5566:0x7dff9a);}
 };
 function finish(){
- S.walking=0;draw();
+ S.walking=0;ring.visible=false;
  const pts=S.hits.reduce((a,h)=>a+(h==='Perfect'?34:h==='Good'?22:6),0);
  const grade=pts>=90?'Fashion Icon':pts>=65?'Style Icon':pts>=40?'Rising Star':'New Face';
  document.getElementById('score').textContent='走秀评分 '+pts+' / 100 · '+grade;
- document.getElementById('msg').textContent='今晚，你就是全场焦点';
+ msg.textContent='今晚，你就是全场焦点';
  const b=document.createElement('button');b.className='big';b.textContent='再来一次 / 重新创建';
  b.onclick=()=>location.reload();document.getElementById('playPanel').appendChild(b);
 }
+function animate(){
+ requestAnimationFrame(animate);const t=performance.now();
+ camera.position.set(Math.sin(camA)*7.2,2.1,Math.cos(camA)*7.2);camera.lookAt(0,1.45,0);
+ if(S.walking){
+  const ph=t/170;legL.rotation.x=Math.sin(ph)*0.55;legR.rotation.x=-Math.sin(ph)*0.55;
+  armL.rotation.x=-Math.sin(ph)*0.4;armR.rotation.x=Math.sin(ph)*0.4;
+  char.position.y=Math.abs(Math.sin(ph))*0.045;char.rotation.y=Math.sin(ph)*0.05;
+  const next=S.markers.find((m,i)=>!S.hits[i]&&m>t-600);
+  if(next){const dt=(next-t)/1000;ring.position.z=char.position.z-dt*2.6;ring.scale.setScalar(1+Math.max(0,dt)*0.12)}
+  if(t>S.markers[2]+1000)finish();
+ }else if(S.poseT>t){armL.rotation.z=2.4;armR.rotation.z=-0.9;char.rotation.y=0.35}
+ else{char.rotation.y=Math.sin(t/1600)*0.16;armL.rotation.x=0;armR.rotation.x=0;legL.rotation.x=0;legR.rotation.x=0}
+ renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{renderer.setSize(stage.clientWidth,Math.min(620,stage.clientWidth*0.92));
+ camera.aspect=stage.clientWidth/renderer.domElement.clientHeight;camera.updateProjectionMatrix()});
 </script></body></html>
